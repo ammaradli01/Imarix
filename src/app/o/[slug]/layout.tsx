@@ -19,7 +19,9 @@ export default async function OrgLayout({ children, params }: { children: React.
     { href: "pengguna", label: "Pengguna" },
     { href: "langganan", label: "Langganan" },
   ];
-  const warn = sub.state === "tamat" || sub.state === "dibatalkan" || (sub.state === "percubaan" && sub.daysLeft <= 7);
+  // Notifikasi bermula 7 hari sebelum percubaan atau langganan berbayar tamat
+  const soon = (sub.state === "percubaan" || sub.state === "aktif") && sub.daysLeft <= 7;
+  const warn = soon || sub.state === "tamat" || sub.state === "dibatalkan";
   return (
     <>
       <header className="topbar">
@@ -41,10 +43,12 @@ export default async function OrgLayout({ children, params }: { children: React.
         </details>
       </header>
       {warn && (
-        <div className={`subbar${sub.state === "percubaan" ? "" : " bad"}`} role="status">
+        <div className={`subbar${soon ? "" : " bad"}`} role="status">
           <span>{sub.state === "percubaan"
             ? `Percubaan percuma tamat dalam ${sub.daysLeft} hari (${tarikh(sub.until)}).`
-            : "Langganan masjid ini telah tamat. Data anda selamat; sambung langganan untuk terus merekod."}</span>
+            : sub.state === "aktif"
+              ? `Langganan IMARIX tamat dalam ${sub.daysLeft} hari (${tarikh(sub.until)}). Sambung sekarang supaya tidak terputus.`
+              : "Langganan masjid ini telah tamat. Data anda selamat; sambung langganan untuk terus merekod."}</span>
           {billing
             ? <Link className="btn btn-sm btn-pri" href={`/o/${slug}/langganan`}>{sub.state === "percubaan" ? "Pilih pelan" : "Sambung langganan"}</Link>
             : <small>Maklumkan kepada Pentadbir, Nazir atau Bendahari.</small>}
