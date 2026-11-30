@@ -5,6 +5,7 @@ import { can } from "@/lib/roles";
 import { Flash } from "@/components/Flash";
 import { SubmitButton } from "@/components/SubmitButton";
 import { DENOMS, KIND_LABEL, rm2, tarikhPendek, todayMY, nextWorkingDay, isBankInOverdue, BANK_IN_LIMIT_CASH } from "@/lib/finance";
+import { getSubscription, canWrite } from "@/lib/subscription";
 import { PrintButton } from "../../../langganan/invois/[id]/PrintButton";
 import { bankCollection, cancelCollection } from "../actions";
 
@@ -14,7 +15,8 @@ export default async function Kutipan({ params, searchParams }:
   const { supabase, org, roles } = await getOrgContext(slug);
   const { data: c } = await supabase.from("collections").select("*").eq("id", id).eq("organization_id", org.id).maybeSingle();
   if (!c) notFound();
-  const rec = can.recordFinance(roles);
+  const active = canWrite((await getSubscription(supabase, org.id)).state);
+  const rec = can.recordFinance(roles) && active;
   const { data: banks } = rec && c.status === "direkod"
     ? await supabase.from("bank_accounts").select("id, bank_name, account_no, is_primary").eq("organization_id", org.id).order("is_primary", { ascending: false })
     : { data: [] as { id: string; bank_name: string; account_no: string; is_primary: boolean }[] };
@@ -41,7 +43,7 @@ export default async function Kutipan({ params, searchParams }:
               {overdue ? `Lewat: kutipan melebihi RM1,000 sepatutnya dibankkan sebelum ${tarikhPendek(nextWorkingDay(c.collection_date))}.`
                 : `Kutipan melebihi RM1,000: bank-kan sebelum atau pada ${tarikhPendek(nextWorkingDay(c.collection_date))}.`}
             </p>)}
-          {rec ? ((banks ?? []).length === 0 ? (
+          {!active ? <p className="text-sm" style={{ color: "var(--mute)" }}>Langganan telah tamat. Sambung langganan untuk merekod bank-in.</p> : rec ? ((banks ?? []).length === 0 ? (
             <p className="text-sm">Tiada akaun bank lagi. <Link href={`/o/${slug}/profil#bank`} style={{ color: "var(--pri)", fontWeight: 700 }}>Tambah akaun bank masjid</Link> dahulu.</p>
           ) : (
             <form action={bankCollection.bind(null, slug, id)} className="form-grid" style={{ alignItems: "end" }}>

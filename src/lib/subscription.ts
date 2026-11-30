@@ -26,3 +26,6 @@ export async function getSubscription(supabase: SupabaseClient, orgId: string) {
 
 export const tarikh = (d: Date | string | null) =>
   d ? new Date(d).toLocaleDateString("ms-MY", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kuala_Lumpur" }) : "—";
+
+/** Boleh merekod transaksi kewangan baharu? (percubaan atau aktif). Pangkalan data menguatkuasakan perkara yang sama. */
+export const canWrite = (state: SubState) => state === "percubaan" || state === "aktif";

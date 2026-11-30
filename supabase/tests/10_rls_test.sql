@@ -209,6 +209,19 @@ select pg_temp.fails($$insert into public.journal_lines (entry_id, organization_
 select pg_temp.ok(app.post_journal(:'org_a', current_date, 'Seimbang', 'ujian', null, jsonb_build_array(jsonb_build_object('account', app.account_id(:'org_a','tunai'), 'debit', 10), jsonb_build_object('account', app.account_id(:'org_a','jumaat'), 'credit', 10))) is not null, 'Jurnal seimbang diterima');
 select pg_temp.fails($$update public.journal_lines set debit = 1$$, 'Baris jurnal tidak boleh diubah walaupun oleh pentadbir pangkalan data');
 
+-- LANGGANAN TAMAT: BACA SAHAJA
+set role authenticated;
+select pg_temp.login('00000000-0000-0000-0000-00000000000c','zainal@b.my');
+select pg_temp.ok((select app.subscription_state(:'org_b'))='tamat', 'Masjid B dalam keadaan tamat');
+select pg_temp.fails($$select public.record_collection('$$||:'org_b'||$$', current_date, 'jumaat', null, '{"50":2}', array['A','B','C'], null)$$, 'Masjid tamat langganan tidak boleh merekod kutipan baharu');
+select pg_temp.ok((select count(*) from public.accounts where organization_id=:'org_b')>0, 'Masjid tamat langganan masih boleh membaca data');
+reset role;
+update public.subscriptions set trial_ends_at = now() + interval '5 days' where organization_id = :'org_b';
+set role authenticated;
+select pg_temp.login('00000000-0000-0000-0000-00000000000c','zainal@b.my');
+select pg_temp.ok(public.record_collection(:'org_b', current_date, 'jumaat', null, '{"50":2}', array['A','B','C'], null) is not null, 'Selepas disambung, masjid boleh merekod semula');
+reset role;
+
 -- Keputusan
 \o
 select n, case when ok then 'LULUS' else 'GAGAL' end as keputusan, name from _r order by n;

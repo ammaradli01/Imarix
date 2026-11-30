@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getOrgContext, msg } from "@/lib/org";
 import { can } from "@/lib/roles";
 import { Flash } from "@/components/Flash";
+import { getSubscription, canWrite } from "@/lib/subscription";
 import { KIND_LABEL, rm2, tarikhPendek, isBankInOverdue, todayMY } from "@/lib/finance";
 
 const ST: Record<string, [string, string]> = { direkod: ["Belum dibankkan", "badge badge-m"], dibankkan: ["Dibankkan", "badge"], dibatalkan: ["Dibatalkan", "badge badge-n"] };
@@ -10,6 +11,7 @@ export default async function SenaraiKutipan({ params, searchParams }:
   { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { slug } = await params; const sp = await searchParams; const m = msg(sp);
   const { supabase, org, roles } = await getOrgContext(slug);
+  const active = canWrite((await getSubscription(supabase, org.id)).state);
   const month = /^\d{4}-\d{2}$/.test(sp.bulan ?? "") ? sp.bulan! : todayMY().slice(0, 7);
   const [y, mo] = month.split("-").map(Number);
   const from = `${month}-01`, to = new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10);
@@ -27,9 +29,10 @@ export default async function SenaraiKutipan({ params, searchParams }:
       <Link href={`/o/${slug}/kewangan`} className="text-sm font-bold" style={{ color: "var(--pri)" }}>← Kewangan</Link>
       <div className="flex flex-wrap items-end justify-between gap-3" style={{ marginTop: 8 }}>
         <div><h1 className="page">Kutipan</h1><p className="sub" style={{ marginBottom: 0 }}>Penyata Kutipan Tabung (BR-KMS 003)</p></div>
-        {can.recordFinance(roles) && <Link className="btn btn-pri" href={`/o/${slug}/kewangan/kutipan/baru`}>+ Rekod kutipan</Link>}
+        {can.recordFinance(roles) && active && <Link className="btn btn-pri" href={`/o/${slug}/kewangan/kutipan/baru`}>+ Rekod kutipan</Link>}
       </div>
       <Flash {...m} />
+      {!active && <div className="alert alert-err mt-4" role="status">Langganan masjid ini telah tamat. Rekod boleh dilihat dan dicetak, tetapi rekod kewangan baharu hanya boleh dibuat selepas langganan disambung.{can.manageBilling(roles) && <> <Link href={`/o/${slug}/langganan`} style={{ fontWeight: 700, color: "inherit" }}>Sambung langganan →</Link></>}</div>}
       <section className="card mt-5">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2">

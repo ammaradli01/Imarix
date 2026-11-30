@@ -2,13 +2,15 @@ import Link from "next/link";
 import { getOrgContext, msg } from "@/lib/org";
 import { can } from "@/lib/roles";
 import { Flash } from "@/components/Flash";
+import { getSubscription, canWrite } from "@/lib/subscription";
 import { KIND_LABEL, rm2, tarikhPendek, isBankInOverdue, nextWorkingDay, todayMY } from "@/lib/finance";
 
 export default async function Kewangan({ params, searchParams }:
   { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { slug } = await params; const m = msg(await searchParams);
   const { supabase, org, roles } = await getOrgContext(slug);
-  const ledger = can.viewLedger(roles), rec = can.recordFinance(roles);
+  const active = canWrite((await getSubscription(supabase, org.id)).state);
+  const ledger = can.viewLedger(roles), rec = can.recordFinance(roles) && active;
   const month = todayMY().slice(0, 7);
   const [{ data: open }, { data: monthRows }, { data: recent }, bal] = await Promise.all([
     supabase.from("collections").select("id, collection_no, collection_date, total, status").eq("organization_id", org.id).eq("status", "direkod").order("collection_date"),
@@ -36,6 +38,7 @@ export default async function Kewangan({ params, searchParams }:
         {rec && <Link className="btn btn-pri" href={`/o/${slug}/kewangan/kutipan/baru`}>+ Rekod kutipan</Link>}
       </div>
       <Flash {...m} />
+      {!active && <div className="alert alert-err mt-4" role="status">Langganan masjid ini telah tamat. Rekod boleh dilihat dan dicetak, tetapi rekod kewangan baharu hanya boleh dibuat selepas langganan disambung.{can.manageBilling(roles) && <> <Link href={`/o/${slug}/langganan`} style={{ fontWeight: 700, color: "inherit" }}>Sambung langganan →</Link></>}</div>}
 
       {overdue.length > 0 && (
         <div className="alert alert-err mt-4" role="alert">

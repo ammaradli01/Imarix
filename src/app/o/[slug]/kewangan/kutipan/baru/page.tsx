@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { getSubscription, canWrite } from "@/lib/subscription";
 import { getOrgContext, msg } from "@/lib/org";
 import { can } from "@/lib/roles";
 import { Flash } from "@/components/Flash";
@@ -10,8 +11,9 @@ import { CollectionForm } from "./CollectionForm";
 export default async function KutipanBaru({ params, searchParams }:
   { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { slug } = await params; const m = msg(await searchParams);
-  const { org, roles } = await getOrgContext(slug);
+  const { supabase, org, roles } = await getOrgContext(slug);
   if (!can.recordFinance(roles)) notFound();
+  if (!canWrite((await getSubscription(supabase, org.id)).state)) redirect(`/o/${slug}/kewangan`);
   return (
     <>
       <Link href={`/o/${slug}/kewangan/kutipan`} className="text-sm font-bold" style={{ color: "var(--pri)" }}>← Kutipan</Link>
