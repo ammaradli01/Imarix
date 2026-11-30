@@ -231,3 +231,14 @@ details > summary { list-style: none; } details > summary::-webkit-details-marke
   body { background: #fff !important; } .main { padding: 0 !important; max-width: none !important; }
   .inv { border: 0; border-radius: 0; padding: 0; }
 }
+
+/* Kutipan */
+.kt-total { font-family: "DM Serif Display", Georgia, serif; font-size: 34px; color: var(--pri2); line-height: 1; }
+.kt-grid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.kt-row { display: grid; grid-template-columns: 70px 14px minmax(0, 1fr) 92px; align-items: center; gap: 8px; }
+.kt-den { font-weight: 800; } .kt-x { color: var(--mute); } .kt-sub { text-align: right; font-size: 13px; color: var(--mute); white-space: nowrap; }
+.kt-row .input { font-size: 16px; text-align: right; }
+.kt-print { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.kt-sign { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 40px; text-align: center; font-size: 13px; }
+.kt-sign small { display: block; color: var(--mute); } .kt-line { border-bottom: 1px solid #12261E; height: 34px; margin-bottom: 6px; }
+@media (max-width: 600px) { .kt-print { grid-template-columns: 1fr; } .kt-sign { grid-template-columns: 1fr; gap: 8px; } }

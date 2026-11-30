@@ -14,9 +14,9 @@ export default async function OrgLayout({ children, params }: { children: React.
   const orgs = await myOrgs();
   const items = [
     { href: "", label: "Utama" },
+    { href: "kewangan", label: "Kewangan" },
     { href: "profil", label: "Profil" },
     { href: "pengguna", label: "Pengguna" },
-    ...(can.viewAudit(roles) ? [{ href: "audit", label: "Log Audit" }] : []),
     { href: "langganan", label: "Langganan" },
   ];
   const warn = sub.state === "tamat" || sub.state === "dibatalkan" || (sub.state === "percubaan" && sub.daysLeft <= 7);
@@ -33,6 +33,7 @@ export default async function OrgLayout({ children, params }: { children: React.
           <div className="menu">
             <div className="px-3 py-2 text-xs" style={{ color: "var(--mute)" }}>{user.email}</div>
             <Link href="/akaun">Akaun saya</Link>
+            {can.viewAudit(roles) && <Link href={`/o/${slug}/audit`}>Log audit</Link>}
             {orgs.filter((o) => o.slug !== slug).map((o) => <Link key={o.id} href={`/o/${o.slug}`}>Tukar ke {o.name}</Link>)}
             <Link href="/onboarding">+ Daftar masjid lain</Link>
             <form action={signOut}><button type="submit">Log keluar</button></form>

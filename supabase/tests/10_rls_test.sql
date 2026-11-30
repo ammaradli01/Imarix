@@ -160,6 +160,55 @@ select pg_temp.ok((select status from public.admin_invoices() where id=:'inv3')=
 reset role;
 select pg_temp.ok((select actor_id from public.audit_logs where entity='subscription_invoices' and entity_id=:'inv3' and action='UPDATE' order by created_at desc limit 1)='00000000-0000-0000-0000-00000000000e', 'Tindakan pentadbir platform direkod dalam log audit');
 
+-- KEWANGAN: CARTA AKAUN, LEJAR, KUTIPAN
+select pg_temp.ok((select count(*) from public.accounts where organization_id=:'org_a' and is_system)>=28, 'Carta akaun lalai dicipta untuk masjid baharu');
+insert into public.bank_accounts (organization_id, bank_name, account_name, account_no, is_primary) values (:'org_a','Bank Islam','Masjid Al-Hidayah','12345678901234',false) returning id as bank_a \gset
+select pg_temp.ok((select count(*) from public.accounts where bank_account_id=:'bank_a')=1, 'Akaun bank mendapat akaun lejar sendiri');
+set role authenticated;
+select pg_temp.login('00000000-0000-0000-0000-00000000000d','ajk@a.my');
+select pg_temp.fails($$select public.record_collection('$$||:'org_a'||$$', current_date, 'jumaat', null, '{"50":2}', array['A','B','C'], null)$$, 'AJK tidak boleh merekod kutipan');
+select pg_temp.login('00000000-0000-0000-0000-00000000000a','ahmad@a.my');
+select pg_temp.fails($$select public.record_collection('$$||:'org_a'||$$', current_date, 'jumaat', null, '{"50":2}', array['A','B'], null)$$, 'Kutipan perlu 3 pengira');
+select pg_temp.fails($$select public.record_collection('$$||:'org_a'||$$', current_date, 'jumaat', null, '{"3":2}', array['A','B','C'], null)$$, 'Denominasi palsu ditolak');
+select pg_temp.fails($$select public.record_collection('$$||:'org_a'||$$', current_date, 'jumaat', null, '{"50":-2}', array['A','B','C'], null)$$, 'Bilangan negatif ditolak');
+select pg_temp.fails($$select public.record_collection('$$||:'org_a'||$$', current_date + 1, 'jumaat', null, '{"50":2}', array['A','B','C'], null)$$, 'Tarikh masa depan ditolak');
+select public.record_collection(:'org_a', current_date, 'jumaat', 'Tabung utama', '{"100":12,"50":4,"10":7,"1":13,"0.50":3,"0.20":1}', array['Ali','Abu','Ahmad'], null) as col1 \gset
+select pg_temp.ok((select total from public.collections where id=:'col1')=1484.70, 'Jumlah kutipan dikira di pelayan (RM1,484.70)');
+select pg_temp.ok((select collection_no from public.collections where id=:'col1') like 'KT-%-0001', 'Nombor kutipan berturutan');
+select pg_temp.ok((select balance from public.account_balances(:'org_a') where key='tunai')=1484.70, 'Tunai di tangan bertambah');
+select pg_temp.ok((select balance from public.account_balances(:'org_a') where key='jumaat')=1484.70, 'Hasil Kutipan Jumaat direkod');
+select pg_temp.ok((select sum(debit)=sum(credit) from public.journal_lines where organization_id=:'org_a'), 'Lejar seimbang');
+select pg_temp.fails($$insert into public.journal_entries (organization_id, entry_no, entry_date, description, source) values ('$$||:'org_a'||$$','X',current_date,'Palsu','x')$$, 'Pengguna tidak boleh menulis terus ke jurnal');
+select pg_temp.fails($$update public.collections set total = 1 where id = '$$||:'col1'||$$'$$, 'Kutipan tidak boleh diubah terus');
+select pg_temp.fails($$delete from public.collections where id = '$$||:'col1'||$$'$$, 'Kutipan tidak boleh dipadam');
+select pg_temp.fails($$select public.bank_collection('$$||:'col1'||$$', '$$||:'bank_a'||$$', current_date - 30, 'R1')$$, 'Tarikh bank-in sebelum kutipan ditolak');
+select public.bank_collection(:'col1', :'bank_a', current_date, 'CDM 778899');
+select pg_temp.ok((select status from public.collections where id=:'col1')='dibankkan', 'Kutipan ditanda dibankkan');
+select pg_temp.ok((select balance from public.account_balances(:'org_a') where key='tunai')=0, 'Tunai berkurang selepas bank-in');
+select pg_temp.ok((select balance from public.account_balances(:'org_a') a join public.accounts x on x.id=a.account_id where x.bank_account_id=:'bank_a')=1484.70, 'Baki bank bertambah');
+select pg_temp.fails($$select public.bank_collection('$$||:'col1'||$$', '$$||:'bank_a'||$$', current_date, 'R2')$$, 'Tidak boleh bank-in dua kali');
+select public.record_collection(:'org_a', current_date, 'khas', null, '{"10":5}', array['Ali','Abu','Ahmad'], 'Tabung pembangunan') as col2 \gset
+select pg_temp.fails($$select public.cancel_collection('$$||:'col2'||$$', 'x')$$, 'Sebab pembatalan wajib');
+select public.cancel_collection(:'col1', 'Tersilap rekod dua kali');
+select pg_temp.ok((select status from public.collections where id=:'col1')='dibatalkan', 'Kutipan dibatalkan');
+select pg_temp.ok((select balance from public.account_balances(:'org_a') where key='jumaat')=0, 'Pembalikan menolak hasil');
+select pg_temp.ok((select balance from public.account_balances(:'org_a') a join public.accounts x on x.id=a.account_id where x.bank_account_id=:'bank_a')=0, 'Pembalikan menolak baki bank');
+select pg_temp.ok((select count(*) from public.journal_entries where organization_id=:'org_a' and status='dibalikkan')=2, 'Catatan asal kekal, ditanda dibalikkan');
+select pg_temp.ok((select balance from public.account_balances(:'org_a') where key='tunai')=50, 'Baki tunai betul selepas pembatalan (RM50 kutipan khas)');
+select pg_temp.login('00000000-0000-0000-0000-00000000000d','ajk@a.my');
+select pg_temp.ok((select count(*) from public.collections)=2, 'AJK boleh melihat kutipan masjidnya');
+select pg_temp.ok((select count(*) from public.journal_lines)=0, 'AJK tidak boleh melihat lejar penuh');
+select pg_temp.login('00000000-0000-0000-0000-00000000000c','zainal@b.my');
+select pg_temp.ok((select count(*) from public.collections)=0, 'Masjid B tidak nampak kutipan Masjid A');
+select pg_temp.ok((select count(*) from public.journal_lines)=0, 'Masjid B tidak nampak lejar Masjid A');
+select pg_temp.fails($$select public.bank_collection('$$||:'col2'||$$', '$$||:'bank_a'||$$', current_date, 'X')$$, 'Masjid B tidak boleh bank-in kutipan Masjid A');
+select pg_temp.fails($$select public.cancel_collection('$$||:'col2'||$$', 'Cubaan pencerobohan')$$, 'Masjid B tidak boleh membatalkan kutipan Masjid A');
+reset role;
+select pg_temp.fails($$select app.post_journal('$$||:'org_a'||$$', current_date, 'Tidak seimbang', 'ujian', null, jsonb_build_array(jsonb_build_object('account', app.account_id('$$||:'org_a'||$$','tunai'), 'debit', 10), jsonb_build_object('account', app.account_id('$$||:'org_a'||$$','jumaat'), 'credit', 9)))$$, 'Jurnal tidak seimbang ditolak');
+select pg_temp.fails($$insert into public.journal_lines (entry_id, organization_id, account_id, debit) select id, organization_id, app.account_id(organization_id,'tunai'), 5 from public.journal_entries limit 1; set constraints all immediate$$, 'Baris tambahan yang menjadikan jurnal tidak seimbang ditolak');
+select pg_temp.ok(app.post_journal(:'org_a', current_date, 'Seimbang', 'ujian', null, jsonb_build_array(jsonb_build_object('account', app.account_id(:'org_a','tunai'), 'debit', 10), jsonb_build_object('account', app.account_id(:'org_a','jumaat'), 'credit', 10))) is not null, 'Jurnal seimbang diterima');
+select pg_temp.fails($$update public.journal_lines set debit = 1$$, 'Baris jurnal tidak boleh diubah walaupun oleh pentadbir pangkalan data');
+
 -- Keputusan
 \o
 select n, case when ok then 'LULUS' else 'GAGAL' end as keputusan, name from _r order by n;

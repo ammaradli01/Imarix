@@ -39,6 +39,8 @@ export const can = {
   deleteBank: (r: Role[]) => has(r, ["org_admin"]),
   viewAudit: (r: Role[]) => has(r, ["org_admin", "chairman", "auditor"]),
   manageBilling: (r: Role[]) => has(r, ["org_admin", "chairman", "treasurer"]),
+  recordFinance: (r: Role[]) => has(r, ["org_admin", "treasurer"]),
+  viewLedger: (r: Role[]) => has(r, ["org_admin", "chairman", "treasurer", "auditor"]),
 };
 
 export function slugify(s: string) {
