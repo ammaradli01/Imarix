@@ -42,7 +42,7 @@ export default async function Profil({ params, searchParams }:
             {f("district", "Daerah", {}, "Untuk penghantaran laporan ke Pejabat Agama Islam Daerah")}
             {f("phone", "Telefon", { type: "tel" })}
             {f("email", "Emel masjid", { type: "email" })}
-            {f("receipt_prefix", "Awalan nombor resit", { pattern: "[A-Za-z0-9]{1,4}" }, "cth. A → A01001")}
+            {f("receipt_prefix", "Awalan nombor resit", { pattern: "[A-Za-z0-9]{1,4}" }, "cth. A → A00001")}
             <label className="field">Tahun kewangan bermula
               <select className="input" name="fiscal_year_start" defaultValue={org.fiscal_year_start} disabled={!edit}>
                 {BULAN.map((b, i) => <option key={b} value={i + 1}>{b}</option>)}

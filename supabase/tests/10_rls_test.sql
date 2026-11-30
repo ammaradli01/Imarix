@@ -222,6 +222,34 @@ select pg_temp.login('00000000-0000-0000-0000-00000000000c','zainal@b.my');
 select pg_temp.ok(public.record_collection(:'org_b', current_date, 'jumaat', null, '{"50":2}', array['A','B','C'], null) is not null, 'Selepas disambung, masjid boleh merekod semula');
 reset role;
 
+-- RESIT RASMI (BR-KMS 005)
+set role authenticated;
+select pg_temp.login('00000000-0000-0000-0000-00000000000d','ajk@a.my');
+select pg_temp.fails($$select public.issue_receipt('$$||:'org_a'||$$', current_date, 'Haji Ali', null, 'harian', 'Derma', 100, 'tunai', null, null)$$, 'AJK tidak boleh mengeluarkan resit');
+select pg_temp.login('00000000-0000-0000-0000-00000000000a','ahmad@a.my');
+select pg_temp.fails($$select public.issue_receipt('$$||:'org_a'||$$', current_date, 'Haji Ali', null, 'jumaat', 'Derma', 100, 'tunai', null, null)$$, 'Kategori kutipan Jumaat tidak dibenarkan pada resit');
+select pg_temp.fails($$select public.issue_receipt('$$||:'org_a'||$$', current_date, 'Haji Ali', null, 'harian', 'Derma', 100.555, 'tunai', null, null)$$, 'Amaun lebih 2 tempat perpuluhan ditolak');
+select pg_temp.fails($$select public.issue_receipt('$$||:'org_a'||$$', current_date, 'Haji Ali', null, 'harian', 'Derma', 100, 'pindahan', 'X1', null)$$, 'Bukan tunai perlu akaun bank');
+select pg_temp.fails($$select public.issue_receipt('$$||:'org_a'||$$', current_date, 'Haji Ali', null, 'harian', 'Derma', 100, 'cek', null, '$$||:'bank_a'||$$')$$, 'Cek perlu nombor cek');
+select public.issue_receipt(:'org_a', current_date, 'Haji Ali bin Abu', '0123456789', 'harian', 'Derma pembangunan surau', 250.50, 'tunai', null, null) as rs1 \gset
+select public.issue_receipt(:'org_a', current_date, 'Syarikat ABC Sdn Bhd', null, 'korporat', 'Sumbangan korporat', 5000, 'pindahan', 'IBG 9988', :'bank_a') as rs2 \gset
+select pg_temp.ok((select receipt_no from public.receipts where id=:'rs1')='A00001' and (select receipt_no from public.receipts where id=:'rs2')='A00002', 'Nombor resit berturutan dengan awalan masjid');
+select pg_temp.ok((select status from public.receipts where id=:'rs2')='dibankkan', 'Terimaan pindahan terus ke bank');
+select pg_temp.ok((select balance from public.account_balances(:'org_a') where key='korporat')=5000, 'Hasil sumbangan korporat direkod');
+select public.bank_receipt(:'rs1', :'bank_a', current_date, 'CDM 1');
+select pg_temp.ok((select status from public.receipts where id=:'rs1')='dibankkan', 'Resit tunai dibankkan');
+select pg_temp.fails($$select public.bank_receipt('$$||:'rs2'||$$', '$$||:'bank_a'||$$', current_date, 'X')$$, 'Resit pindahan tidak boleh dibankkan semula');
+select public.cancel_receipt(:'rs2', 'Pembayar tersilap pindah');
+select pg_temp.ok((select balance from public.account_balances(:'org_a') where key='korporat')=0, 'Pembatalan resit membalikkan hasil');
+select pg_temp.ok((select sum(debit)=sum(credit) from public.journal_lines where organization_id=:'org_a'), 'Lejar kekal seimbang selepas resit');
+select pg_temp.fails($$delete from public.receipts$$, 'Resit tidak boleh dipadam');
+select pg_temp.login('00000000-0000-0000-0000-00000000000d','ajk@a.my');
+select pg_temp.ok((select count(*) from public.receipts)=0, 'AJK tidak nampak nama pembayar pada resit');
+select pg_temp.login('00000000-0000-0000-0000-00000000000c','zainal@b.my');
+select pg_temp.ok((select count(*) from public.receipts)=0, 'Masjid B tidak nampak resit Masjid A');
+select pg_temp.fails($$select public.cancel_receipt('$$||:'rs1'||$$', 'Cubaan pencerobohan')$$, 'Masjid B tidak boleh membatalkan resit Masjid A');
+reset role;
+
 -- Keputusan
 \o
 select n, case when ok then 'LULUS' else 'GAGAL' end as keputusan, name from _r order by n;

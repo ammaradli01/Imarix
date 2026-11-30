@@ -40,3 +40,26 @@ export function isBankInOverdue(c: { status: string; total: number | string; col
 
 export const tarikhPendek = (d: string | null | undefined) =>
   d ? new Date(d + (d.length === 10 ? "T00:00:00+08:00" : "")).toLocaleDateString("ms-MY", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kuala_Lumpur" }) : "—";
+
+/** Kategori terimaan pada resit (sama dengan app.receipt_categories). */
+export const RECEIPT_CATEGORIES = [
+  { key: "harian", label: "Derma am" },
+  { key: "korporat", label: "Sumbangan agensi / korporat" },
+  { key: "khas", label: "Sumbangan khas (amanah)" },
+  { key: "sewa", label: "Hasil sewaan / penjanaan ekonomi" },
+  { key: "tahlil", label: "Tahlil dan doa selamat" },
+  { key: "aktiviti", label: "Aktiviti dan pengimarahan" },
+  { key: "raya", label: "Kutipan Hari Raya" },
+  { key: "elaun", label: "Terimaan sumbangan elaun" },
+  { key: "labur", label: "Hibah pelaburan" },
+  { key: "hibah", label: "Hibah bank" },
+  { key: "deposit", label: "Deposit diterima" },
+  { key: "lain", label: "Lain-lain terimaan" },
+] as const;
+export const CATEGORY_LABEL: Record<string, string> = Object.fromEntries(RECEIPT_CATEGORIES.map((k) => [k.key, k.label]));
+
+export const METHODS = [
+  { key: "tunai", label: "Tunai" }, { key: "pindahan", label: "Pindahan bank" }, { key: "duitnow", label: "DuitNow / QR" },
+  { key: "cek", label: "Cek" }, { key: "fpx", label: "FPX" }, { key: "kad", label: "Kad debit / kredit" },
+] as const;
+export const METHOD_LABEL: Record<string, string> = Object.fromEntries(METHODS.map((k) => [k.key, k.label]));
