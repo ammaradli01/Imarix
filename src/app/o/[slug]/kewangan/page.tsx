@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BoxAmount } from "@/components/Amount";
 import { getOrgContext, msg } from "@/lib/org";
 import { can } from "@/lib/roles";
 import { Flash } from "@/components/Flash";
@@ -82,8 +83,8 @@ export default async function Kewangan({ params, searchParams }:
 
       <section className="grid gap-3 mt-5" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))" }}>
         {cards.map(([k, v, s]) => (
-          <div key={k} className="card"><div className="text-xs font-bold" style={{ color: "var(--mute)" }}>{k}</div>
-            <div className="serif" style={{ fontSize: 28, color: "var(--pri2)", lineHeight: 1.15 }}>{v}</div>{s && <small style={{ color: "var(--mute)" }}>{s}</small>}</div>
+          <div key={k} className="card box"><div className="text-xs font-bold" style={{ color: "var(--mute)" }}>{k}</div>
+            <BoxAmount value={v} />{s && <small style={{ color: "var(--mute)" }}>{s}</small>}</div>
         ))}
       </section>
 

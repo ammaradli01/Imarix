@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BoxAmount } from "@/components/Amount";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
@@ -51,7 +52,7 @@ export default async function Pentadbir({ searchParams }: { searchParams: Promis
         <section className="grid gap-3 mb-5" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))" }}>
           {[["Masjid / surau", organizations.length], ["Aktif (berbayar)", count("aktif")], ["Percubaan", count("percubaan")], ["Tamat", count("tamat")], ["Invois menunggu", pending.length], ["Laporan terbuka", openT.length], ["Ralat 24 jam", err24],
             ["Kutipan diterima", rm(paid.reduce((a, i) => a + i.amount_sen, 0) / 100)]].map(([k, v]) => (
-            <div key={k as string} className="card"><div className="text-xs font-bold" style={{ color: "var(--mute)" }}>{k}</div><div className="serif" style={{ fontSize: 30, color: "var(--pri2)" }}>{v}</div></div>
+            <div key={k as string} className="card box"><div className="text-xs font-bold" style={{ color: "var(--mute)" }}>{k}</div><BoxAmount value={v as string | number} max={30} /></div>
           ))}
         </section>
 

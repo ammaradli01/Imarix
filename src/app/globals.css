@@ -233,9 +233,9 @@ details > summary { list-style: none; } details > summary::-webkit-details-marke
 }
 
 /* Kutipan */
-.kt-total { font-family: "DM Serif Display", Georgia, serif; font-size: 34px; color: var(--pri2); line-height: 1; }
+.kt-total { font-family: "DM Serif Display", Georgia, serif; font-size: 34px; color: var(--pri2); line-height: 1; overflow-wrap: anywhere; }
 .kt-grid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
-.kt-row { display: grid; grid-template-columns: 70px 14px minmax(0, 1fr) 92px; align-items: center; gap: 8px; }
+.kt-row { display: grid; grid-template-columns: 70px 14px minmax(64px, 1fr) minmax(92px, max-content); align-items: center; gap: 8px; }
 .kt-den { font-weight: 800; } .kt-x { color: var(--mute); } .kt-sub { text-align: right; font-size: 13px; color: var(--mute); white-space: nowrap; }
 .kt-row .input { font-size: 16px; text-align: right; }
 .kt-print { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
@@ -255,3 +255,5 @@ details > summary { list-style: none; } details > summary::-webkit-details-marke
 @media print { .bt { min-width: 0; font-size: 10.5px; } .inv { max-width: none !important; } }
 .rpt td:first-child { white-space: normal; min-width: 200px; }
 .rpt td:nth-child(n+2) { text-align: right; }
+.box { container-type: inline-size; min-width: 0; }
+.box-amt { line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: clip; font-variant-numeric: tabular-nums; }
