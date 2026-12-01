@@ -4,9 +4,9 @@ import { VOUCHER_CATEGORIES, VMETHODS, TIER_TEXT, rm2, voucherTier, procurementH
 import { ringgitDalamPerkataan } from "@/lib/words";
 import { SubmitButton } from "@/components/SubmitButton";
 
-export function VoucherForm({ action, today, banks }: { action: (fd: FormData) => void; today: string; banks: { id: string; label: string }[] }) {
-  const [amount, setAmount] = useState("");
-  const [method, setMethod] = useState("pindahan");
+export function VoucherForm({ action, today, banks, pre = {} }: { action: (fd: FormData) => void; today: string; pre?: Record<string, string | undefined>; banks: { id: string; label: string }[] }) {
+  const [amount, setAmount] = useState(pre.amount ?? "");
+  const [method, setMethod] = useState(pre.method ?? "pindahan");
   const amt = Number(amount.replace(/,/g, ""));
   const ok = /^\d{1,9}(\.\d{1,2})?$/.test(amount.replace(/,/g, "")) && amt > 0;
   const tier = ok ? voucherTier(amt) : 0;
@@ -15,9 +15,9 @@ export function VoucherForm({ action, today, banks }: { action: (fd: FormData) =
       <section className="card">
         <h2 className="card-title">Penerima bayaran</h2>
         <div className="form-grid">
-          <label className="field">Nama penerima / pembekal<input className="input" name="payee" required minLength={2} maxLength={150} autoComplete="off" /></label>
+          <label className="field">Nama penerima / pembekal<input className="input" name="payee" defaultValue={pre.payee} required minLength={2} maxLength={150} autoComplete="off" /></label>
           <label className="field">No. akaun bank / SSM penerima (pilihan)<input className="input" name="payeeRef" maxLength={120} autoComplete="off" /></label>
-          <label className="field">Tarikh baucar<input className="input" type="date" name="date" defaultValue={today} max={today} required /></label>
+          <label className="field">Tarikh baucar<input className="input" type="date" name="date" defaultValue={pre.date ?? today} max={today} required /></label>
         </div>
       </section>
 
@@ -25,12 +25,12 @@ export function VoucherForm({ action, today, banks }: { action: (fd: FormData) =
         <h2 className="card-title">Butiran perbelanjaan</h2>
         <p className="text-sm mb-3" style={{ color: "var(--mute)" }}>Satu baucar untuk satu jenis perbelanjaan (7.3.7).</p>
         <div className="form-grid">
-          <label className="field">Kategori<select className="input" name="category" defaultValue="utiliti">{VOUCHER_CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select></label>
+          <label className="field">Kategori<select className="input" name="category" defaultValue={pre.category ?? "utiliti"}>{VOUCHER_CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select></label>
           <label className="field">Amaun (RM)<input className="input" name="amount" inputMode="decimal" required placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} style={{ fontSize: 18, fontWeight: 700 }} /></label>
           <label className="field">No. invois / bil (pilihan)<input className="input" name="invoice" maxLength={120} /></label>
         </div>
         {ok && <p className="text-sm mt-2" style={{ color: "var(--pri2)" }}><b>{rm2(amt)}</b> · {ringgitDalamPerkataan(amt)}</p>}
-        <label className="field mt-4">Butiran bayaran<textarea className="input" name="desc" required minLength={2} maxLength={400} rows={2} placeholder="cth. Bil elektrik bulan November 2026" /></label>
+        <label className="field mt-4">Butiran bayaran<textarea className="input" name="desc" defaultValue={pre.desc} required minLength={2} maxLength={400} rows={2} placeholder="cth. Bil elektrik bulan November 2026" /></label>
       </section>
 
       {ok && (
@@ -58,7 +58,7 @@ export function VoucherForm({ action, today, banks }: { action: (fd: FormData) =
           ))}
         </div>
         {banks.length === 0 ? <p className="text-sm" style={{ color: "var(--red)" }}>Tiada akaun bank. Tambah akaun bank masjid di Profil dahulu.</p> :
-          <label className="field" style={{ maxWidth: 420 }}>Dibayar daripada akaun<select className="input" name="bank" required>{banks.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}</select></label>}
+          <label className="field" style={{ maxWidth: 420 }}>Dibayar daripada akaun<select className="input" name="bank" defaultValue={pre.bank} required>{banks.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}</select></label>}
       </section>
 
       <div className="flex flex-wrap items-center gap-3">

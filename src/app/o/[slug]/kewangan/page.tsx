@@ -12,6 +12,7 @@ export default async function Kewangan({ params, searchParams }:
   const active = canWrite((await getSubscription(supabase, org.id)).state);
   const ledger = can.viewLedger(roles), rec = can.recordFinance(roles) && active;
   const month = todayMY().slice(0, 7);
+  const { data: opening } = rec ? await supabase.from("journal_entries").select("id").eq("organization_id", org.id).eq("source", "baki_awal").eq("status", "dipos").maybeSingle() : { data: { id: "" } };
   const empty = Promise.resolve({ data: [] as never[] });
   const [{ data: openC }, { data: monthC }, { data: recentC }, bal, { data: openR }, { data: monthR }, { data: recentR }, { data: pend }, { data: paidM }] = await Promise.all([
     supabase.from("collections").select("id, collection_no, collection_date, total, status").eq("organization_id", org.id).eq("status", "direkod").order("collection_date"),
@@ -60,6 +61,7 @@ export default async function Kewangan({ params, searchParams }:
         {rec && <div className="flex flex-wrap gap-2"><Link className="btn btn-pri" href={`/o/${slug}/kewangan/kutipan/baru`}>+ Rekod kutipan</Link><Link className="btn" href={`/o/${slug}/kewangan/resit/baru`}>+ Keluarkan resit</Link><Link className="btn" href={`/o/${slug}/kewangan/baucar/baru`}>+ Sediakan baucar</Link></div>}
       </div>
       <Flash {...m} />
+      {rec && !opening && <p className="alert mt-3" style={{ background: "#FFF8E6", border: "1px solid #F1D48A" }}><b>Langkah pertama:</b> masukkan <Link href={`/o/${slug}/kewangan/baki-awal`} style={{ color: "var(--pri)", fontWeight: 700 }}>baki awal tunai dan bank</Link> supaya Buku Tunai dan laporan tepat. Ada rekod lama? <Link href={`/o/${slug}/kewangan/import`} style={{ color: "var(--pri)", fontWeight: 700 }}>Import</Link> selepas itu.</p>}
       {!active && <div className="alert alert-err mt-4" role="status">Langganan masjid ini telah tamat. Rekod boleh dilihat dan dicetak, tetapi rekod kewangan baharu hanya boleh dibuat selepas langganan disambung.{can.manageBilling(roles) && <> <Link href={`/o/${slug}/langganan`} style={{ fontWeight: 700, color: "inherit" }}>Sambung langganan →</Link></>}</div>}
 
       {toApprove.length > 0 && active && (
@@ -104,12 +106,13 @@ export default async function Kewangan({ params, searchParams }:
             <li><span className="badge">Sedia</span> <Link href={`/o/${slug}/kewangan/kutipan`} style={{ color: "var(--pri)", fontWeight: 700 }}>Kutipan (BR-KMS 003)</Link></li>
             <li><span className="badge">Sedia</span> {ledger ? <Link href={`/o/${slug}/kewangan/resit`} style={{ color: "var(--pri)", fontWeight: 700 }}>Resit rasmi (BR-KMS 005)</Link> : "Resit rasmi (BR-KMS 005)"}</li>
             <li><span className="badge">Sedia</span> {ledger ? <Link href={`/o/${slug}/kewangan/baucar`} style={{ color: "var(--pri)", fontWeight: 700 }}>Baucar bayaran dan kelulusan (BR-KMS 007)</Link> : "Baucar bayaran (BR-KMS 007)"}</li>
-            {["Buku Tunai (BR-KMS 002)", "Penyata bank dengan AI", "Import rekod lama dan baki awal", "Laporan BR-KMS 018, 019, 020"].map((x) => <li key={x}><span className="badge badge-n">Akan datang</span> {x}</li>)}
+            {([["buku-tunai", "Buku Tunai (BR-KMS 002)"], ["laporan", "Laporan BR-KMS 018 dan 019"], ["penyata-bank", "Penyata bank dan penyesuaian (BR-KMS 020)"], ["baki-awal", "Baki awal"], ...(rec ? [["import", "Import rekod lama"]] : [])] as [string, string][]).map(([h, l]) => (
+              <li key={h}><span className="badge">Sedia</span> {ledger ? <Link href={`/o/${slug}/kewangan/${h}`} style={{ color: "var(--pri)", fontWeight: 700 }}>{l}</Link> : l}</li>))}
           </ul>
           {ledger && banks.length > 0 && (<>
             <h3 className="font-bold mt-4 mb-2 text-sm">Baki mengikut akaun</h3>
             <ul className="grid gap-1 text-sm">{[{ name: "Tunai di tangan", balance: cash }, ...banks].map((b) => <li key={b.name} className="flex justify-between gap-2"><span>{b.name}</span><b>{rm2(b.balance)}</b></li>)}</ul>
-            <p className="text-xs mt-2" style={{ color: "var(--mute)" }}>Baki dikira daripada rekod dalam IMARIX sahaja. Baki awal sebelum IMARIX belum dimasukkan.</p>
+            <p className="text-xs mt-2" style={{ color: "var(--mute)" }}>Baki dikira daripada rekod dalam IMARIX, termasuk baki awal jika telah dimasukkan.</p>
           </>)}
         </section>
       </div>

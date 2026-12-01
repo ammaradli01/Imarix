@@ -70,7 +70,7 @@ export default async function OrgHome({ params, searchParams }:
             <li><span className="badge">Sedia</span> <Link href={`/o/${slug}/kewangan/kutipan`} style={{ color: "var(--pri)", fontWeight: 700 }}>Kutipan Jumaat dan tabung (BR-KMS 003)</Link></li>
             <li><span className="badge">Sedia</span> <Link href={`/o/${slug}/kewangan/resit`} style={{ color: "var(--pri)", fontWeight: 700 }}>Resit rasmi (BR-KMS 005)</Link></li>
             <li><span className="badge">Sedia</span> <Link href={`/o/${slug}/kewangan/baucar`} style={{ color: "var(--pri)", fontWeight: 700 }}>Baucar bayaran dan kelulusan (BR-KMS 007)</Link></li>
-            {["Buku Tunai (BR-KMS 002)", "Penyata bank dengan AI", "Laporan BR-KMS 018, 019, 020"].map((x) => <li key={x}><span className="badge badge-n">Akan datang</span> {x}</li>)}
+            {([["buku-tunai", "Buku Tunai (BR-KMS 002)"], ["laporan", "Laporan BR-KMS 018 dan 019"], ["penyata-bank", "Penyesuaian bank (BR-KMS 020)"]] as [string, string][]).map(([h, l]) => <li key={h}><span className="badge">Sedia</span> <Link href={`/o/${slug}/kewangan/${h}`} style={{ color: "var(--pri)", fontWeight: 700 }}>{l}</Link></li>)}
           </ul>
         </section>
       </div>

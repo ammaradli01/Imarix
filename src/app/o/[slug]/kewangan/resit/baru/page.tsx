@@ -10,7 +10,7 @@ import { ReceiptForm } from "./ReceiptForm";
 
 export default async function ResitBaru({ params, searchParams }:
   { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
-  const { slug } = await params; const m = msg(await searchParams);
+  const { slug } = await params; const sp = await searchParams; const m = msg(sp);
   const { supabase, org, roles } = await getOrgContext(slug);
   if (!can.recordFinance(roles)) notFound();
   if (!canWrite((await getSubscription(supabase, org.id)).state)) redirect(`/o/${slug}/kewangan`);
@@ -21,7 +21,7 @@ export default async function ResitBaru({ params, searchParams }:
       <h1 className="page" style={{ marginTop: 8 }}>Keluarkan resit rasmi</h1>
       <p className="sub">Untuk derma, sumbangan, sewa dan terimaan lain. Kutipan tabung direkod di Kutipan.</p>
       <Flash {...m} />
-      <ReceiptForm action={issueReceipt.bind(null, slug, org.id)} today={todayMY()}
+      <ReceiptForm action={issueReceipt.bind(null, slug, org.id)} today={todayMY()} pre={sp}
         banks={(banks ?? []).map((b) => ({ id: b.id, label: `${b.bank_name} ****${b.account_no.replace(/\D/g, "").slice(-4)}` }))} />
     </>
   );

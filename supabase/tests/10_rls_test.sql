@@ -295,6 +295,54 @@ select pg_temp.fails($$delete from public.voucher_approvals$$, 'Rekod kelulusan 
 reset role;
 select pg_temp.fails($$update public.voucher_approvals set capacity = 'bendahari'$$, 'Rekod kelulusan tidak boleh diubah walaupun oleh pentadbir pangkalan data');
 
+-- BAKI AWAL, BUKU TUNAI, LAPORAN, IMPORT, PENYATA BANK
+set role authenticated;
+select pg_temp.login('00000000-0000-0000-0000-00000000000a','ahmad@a.my');
+select pg_temp.fails($$select public.set_opening_balance('$$||:'org_a'||$$', current_date + 1, 100, '[]', 0)$$, 'Baki awal bertarikh masa depan ditolak');
+select pg_temp.fails($$select public.set_opening_balance('$$||:'org_a'||$$', current_date - 1, 100, '[]', 200)$$, 'Bahagian amanah melebihi jumlah ditolak');
+select pg_temp.ok(public.set_opening_balance(:'org_a', current_date - 60, 500, jsonb_build_array(jsonb_build_object('bank_account_id', :'bank_a', 'amount', 20000)), 5000) is not null, 'Baki awal dimasukkan (tunai RM500, bank RM20,000, amanah RM5,000)');
+select pg_temp.fails($$select public.set_opening_balance('$$||:'org_a'||$$', current_date - 90, 1, '[]', 0)$$, 'Baki awal hanya sekali');
+select pg_temp.ok((select balance from public.account_balances(:'org_a') where key='dana_amanah')=5000 and (select balance from public.account_balances(:'org_a') where key='dana_am')=15500, 'Baki awal dikreditkan ke dana am dan amanah');
+select pg_temp.ok((select count(*) from public.cash_book(:'org_a', current_date - 60, current_date) where source='baki_awal')=1, 'Buku Tunai memaparkan baki awal');
+select pg_temp.ok((select sum(cash_delta)+sum(bank_delta) from public.cash_book(:'org_a', current_date - 365, current_date))=(select sum(balance) from public.account_balances(:'org_a') where key='tunai' or key like 'bank_%'), 'Pergerakan Buku Tunai sama dengan baki lejar');
+select pg_temp.ok((select coalesce(sum(amount),0) from public.report_totals(:'org_a', current_date - 365, current_date) where side='P' and br002='pentadbiran')=800, 'Laporan: perbelanjaan pentadbiran (utiliti RM800)');
+select pg_temp.ok((select coalesce(sum(amount),0) from public.report_totals(:'org_a', current_date - 365, current_date) where side='T' and br019='am')=260.50, 'Laporan: pembatalan tidak dikira sebagai terimaan (RM250.50 resit + RM10 jurnal ujian)');
+select pg_temp.fails($$select public.import_transactions('$$||:'org_a'||$$', '[{"date":"2000-01-01","desc":"Lama","category":"jumaat","direction":"masuk","amount":10}]')$$, 'Import sebelum tarikh baki awal ditolak');
+select pg_temp.fails($$select public.import_transactions('$$||:'org_a'||$$', '[{"date":"2026-11-20","desc":"Salah","category":"utiliti","direction":"masuk","amount":10}]')$$, 'Import kategori salah arah ditolak');
+select pg_temp.ok(public.import_transactions(:'org_a', jsonb_build_array(
+  jsonb_build_object('date', current_date - 30, 'ref', 'KT lama', 'desc', 'Kutipan Jumaat', 'category', 'jumaat', 'direction', 'masuk', 'amount', 1200.40, 'account', 'tunai'),
+  jsonb_build_object('date', current_date - 29, 'ref', 'PV lama', 'desc', 'Bil air', 'category', 'utiliti', 'direction', 'keluar', 'amount', 85.20, 'account', :'bank_a'))) = 2, 'Import 2 rekod lama');
+select pg_temp.ok((select sum(debit)=sum(credit) from public.journal_lines where organization_id=:'org_a'), 'Lejar seimbang selepas import');
+select public.import_bank_statement(:'org_a', :'bank_a', current_date, 20000, 99999.99, 'penyata.csv', jsonb_build_array(
+  jsonb_build_object('date', current_date - 29, 'desc', 'JomPAY AIR SELANGOR', 'out', 85.20),
+  jsonb_build_object('date', current_date, 'desc', 'CAJ PERKHIDMATAN', 'out', 2.00, 'suggested', 'pejabat'))) as st1 \gset
+select pg_temp.ok((select count(*) from public.bank_statement_lines where statement_id=:'st1' and matched_line_id is not null)=1, 'Penyata bank dipadankan secara automatik');
+select pg_temp.fails($$select public.import_bank_statement('$$||:'org_a'||$$', '$$||:'bank_a'||$$', current_date, 0, 1, 'x', '[]')$$, 'Penyata tempoh sama tidak boleh dimuat naik dua kali');
+select pg_temp.login('00000000-0000-0000-0000-00000000000d','ajk@a.my');
+select pg_temp.ok((select count(*) from public.bank_statement_lines)=0, 'AJK tidak nampak penyata bank');
+select pg_temp.ok((select count(*) from public.cash_book(:'org_a', current_date - 365, current_date))=0, 'AJK tidak nampak Buku Tunai penuh');
+select pg_temp.fails($$select public.import_transactions('$$||:'org_a'||$$', '[{"date":"2026-11-20","desc":"x","category":"jumaat","direction":"masuk","amount":1}]')$$, 'AJK tidak boleh mengimport');
+select pg_temp.login('00000000-0000-0000-0000-00000000000c','zainal@b.my');
+select pg_temp.fails($$select public.delete_bank_statement('$$||:'st1'||$$')$$, 'Masjid B tidak boleh memadam penyata Masjid A');
+select pg_temp.ok((select count(*) from public.report_totals(:'org_a', current_date - 365, current_date))=0, 'Masjid B tidak nampak laporan Masjid A');
+reset role;
+
+-- LAPOR MASALAH DAN LOG RALAT
+set role authenticated;
+select pg_temp.login('00000000-0000-0000-0000-00000000000d','ajk@a.my');
+select pg_temp.ok(public.report_issue(:'org_a', '/o/al-hidayah/kewangan', 'Butang simpan tidak berfungsi', 'test') is not null, 'Pengguna boleh melapor masalah');
+select pg_temp.ok((select count(*) from public.support_tickets)=1, 'Pengguna melihat laporan sendiri');
+select pg_temp.fails($$select * from public.admin_tickets()$$, 'Pengguna biasa tidak boleh membaca semua laporan');
+select public.log_client_error('/x', 'TypeError: undefined', 'abc', null, 'test');
+select pg_temp.login('00000000-0000-0000-0000-00000000000c','zainal@b.my');
+select pg_temp.ok((select count(*) from public.support_tickets)=0, 'Pengguna lain tidak nampak laporan orang lain');
+select pg_temp.login('00000000-0000-0000-0000-00000000000e','orangluar@x.my');
+select pg_temp.ok((select count(*) from public.admin_tickets())=1 and (select count(*) from public.admin_errors())=1, 'Pentadbir platform melihat laporan dan ralat');
+reset role;
+set role anon;
+select pg_temp.ok(public.health_check()='ok', 'Pemeriksaan kesihatan boleh dipanggil tanpa log masuk');
+reset role;
+
 -- Keputusan
 \o
 select n, case when ok then 'LULUS' else 'GAGAL' end as keputusan, name from _r order by n;

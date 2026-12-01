@@ -38,6 +38,7 @@ export default async function OrgLayout({ children, params }: { children: React.
             {can.viewAudit(roles) && <Link href={`/o/${slug}/audit`}>Log audit</Link>}
             {orgs.filter((o) => o.slug !== slug).map((o) => <Link key={o.id} href={`/o/${o.slug}`}>Tukar ke {o.name}</Link>)}
             <Link href="/onboarding">+ Daftar masjid lain</Link>
+            <Link href={`/lapor?page=/o/${slug}`}>Lapor masalah</Link>
             <form action={signOut}><button type="submit">Log keluar</button></form>
           </div>
         </details>

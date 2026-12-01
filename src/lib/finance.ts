@@ -106,3 +106,10 @@ export const VSTATUS: Record<string, [string, string]> = {
   ditolak: ["Ditolak", "badge badge-n"], dibatalkan: ["Dibatalkan", "badge badge-n"],
 };
 
+
+/** Kepala laporan (selaras dengan lajur br002/br019 dalam carta akaun). */
+export const HT2 = [["am", "Sumbangan am"], ["khas", "Sumbangan khas"], ["sewa", "Hasil sewaan / penjanaan ekonomi"], ["labur", "Pelaburan"], ["deposit", "Deposit"], ["hibah", "Hibah bank"], ["lain", "Lain-lain terimaan"]] as const;
+export const HP2 = [["pentadbiran", "Perkhidmatan dan pentadbiran"], ["pembangunan", "Pembangunan dan penyelenggaraan"], ["dakwah", "Dakwah dan pengimarahan"], ["sosial", "Khidmat sosial dan kemasyarakatan"], ["ekonomi", "Penjanaan ekonomi"], ["pelbagai", "Pelbagai"]] as const;
+export const HT9 = [["am", "Sumbangan Am", 4], ["khas", "Sumbangan Khas (Amanah)", 5], ["sewa", "Hasil Sewaan / Penjanaan Ekonomi", 6], ["elaun", "Terimaan Sumbangan Elaun", 7], ["labur", "Hibah Pelaburan", 8], ["deposit", "Deposit Diterima", 9], ["hibah", "Hibah Bank", ""], ["lain", "Lain-Lain Terimaan", 10]] as const;
+export const HP9 = [["pentadbiran", "Pentadbiran", 11], ["sdm", "Pengurusan Sumber Manusia", 12], ["pembangunan", "Pembangunan Dan Penyelenggaraan", 13], ["dakwah", "Dakwah Dan Pengimarahan", 14], ["sosial", "Khidmat Sosial Dan Kemasyarakatan", 15], ["aset", "Pembelian Aset", 16], ["khas", "Perbelanjaan Khas (Amanah)", 5], ["pelbagai", "Pelbagai", ""]] as const;
+export const BULAN = ["Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober", "November", "Disember"];

@@ -27,3 +27,14 @@ export async function cancelInvoice(fd: FormData) {
   revalidatePath("/pentadbir");
   back("ok", "Invois dibatalkan.");
 }
+
+export async function updateTicket(fd: FormData) {
+  const p = z.object({ id: z.string().uuid(), status: z.enum(["baharu", "dalam_tindakan", "selesai"]), note: z.string().trim().max(1000) })
+    .safeParse({ id: fd.get("id"), status: fd.get("status"), note: String(fd.get("note") ?? "") });
+  if (!p.success) back("err", p.error.issues[0].message);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_update_ticket", { p_ticket: p.data!.id, p_status: p.data!.status, p_note: p.data!.note || null });
+  if (error) back("err", friendlyError(error));
+  revalidatePath("/pentadbir");
+  back("ok", "Laporan dikemas kini.");
+}
