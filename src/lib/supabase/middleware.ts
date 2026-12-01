@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/api/health", "/login", "/daftar", "/auth", "/lupa-kata-laluan", "/harga", "/privasi", "/terma", "/landing", "/brand"];
+const PUBLIC_PATHS = ["/api/health", "/api/log-error", "/login", "/daftar", "/auth", "/lupa-kata-laluan", "/harga", "/privasi", "/terma", "/landing", "/brand"];
 /** Laman utama awam: padanan tepat sahaja, supaya "/" tidak membuka semua laluan. */
 const PUBLIC_EXACT = ["/"];
 

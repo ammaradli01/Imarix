@@ -1,9 +1,9 @@
 "use client";
 import { useEffect } from "react";
-import { logClientError } from "@/lib/report";
+import { reloadIfStale, reportError } from "@/lib/clientError";
 
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  useEffect(() => { logClientError(window.location.pathname, error.message, error.digest, error.stack); }, [error]);
+  useEffect(() => { reportError(error); reloadIfStale(error); }, [error]);
   return (
     <html lang="ms"><body style={{ fontFamily: "system-ui, sans-serif", textAlign: "center", padding: "60px 20px" }}>
       <h1>Maaf, berlaku masalah</h1>
