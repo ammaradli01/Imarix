@@ -7,7 +7,10 @@ import { skipSetup, showSetup, isSetupSkipped } from "./actions";
 export default async function OrgHome({ params, searchParams }:
   { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { slug } = await params; const m = msg(await searchParams);
-  const { supabase, org, roles, profile } = await getOrgContext(slug);
+  const { supabase, org, roles, profile, user } = await getOrgContext(slug);
+  const { data: toApprove } = roles.includes("chairman")
+    ? await supabase.from("payment_vouchers").select("id").eq("organization_id", org.id).eq("status", "menunggu").neq("prepared_by", user.id)
+    : { data: [] as { id: string }[] };
   const [{ count: members }, { data: bank }] = await Promise.all([
     supabase.from("memberships").select("user_id", { count: "exact", head: true }).eq("organization_id", org.id),
     can.viewBank(roles) ? supabase.from("bank_accounts").select("id").eq("organization_id", org.id) : Promise.resolve({ data: null }),
@@ -26,6 +29,11 @@ export default async function OrgHome({ params, searchParams }:
   return (
     <>
       <Flash {...m} />
+      {(toApprove ?? []).length > 0 && (
+        <Link href={`/o/${slug}/kewangan/baucar`} className="alert" style={{ display: "block", background: "var(--ambbg)", color: "var(--amb)", fontWeight: 700, textDecoration: "none" }}>
+          {(toApprove ?? []).length} baucar bayaran menunggu kelulusan anda →
+        </Link>
+      )}
       <section className="hero">
         <div>
           <p className="text-xs font-extrabold tracking-[3px] mb-2" style={{ color: "var(--pri)" }}>{org.name.toUpperCase()}</p>
@@ -61,7 +69,8 @@ export default async function OrgHome({ params, searchParams }:
           <ul className="mt-3 grid gap-2 text-sm">
             <li><span className="badge">Sedia</span> <Link href={`/o/${slug}/kewangan/kutipan`} style={{ color: "var(--pri)", fontWeight: 700 }}>Kutipan Jumaat dan tabung (BR-KMS 003)</Link></li>
             <li><span className="badge">Sedia</span> <Link href={`/o/${slug}/kewangan/resit`} style={{ color: "var(--pri)", fontWeight: 700 }}>Resit rasmi (BR-KMS 005)</Link></li>
-            {["Baucar bayaran (BR-KMS 007)", "Buku Tunai (BR-KMS 002)", "Penyata bank dengan AI", "Laporan BR-KMS 018, 019, 020"].map((x) => <li key={x}><span className="badge badge-n">Akan datang</span> {x}</li>)}
+            <li><span className="badge">Sedia</span> <Link href={`/o/${slug}/kewangan/baucar`} style={{ color: "var(--pri)", fontWeight: 700 }}>Baucar bayaran dan kelulusan (BR-KMS 007)</Link></li>
+            {["Buku Tunai (BR-KMS 002)", "Penyata bank dengan AI", "Laporan BR-KMS 018, 019, 020"].map((x) => <li key={x}><span className="badge badge-n">Akan datang</span> {x}</li>)}
           </ul>
         </section>
       </div>

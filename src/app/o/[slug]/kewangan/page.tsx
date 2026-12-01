@@ -8,12 +8,12 @@ import { KIND_LABEL, CATEGORY_LABEL, rm2, tarikhPendek, isBankInOverdue, nextWor
 export default async function Kewangan({ params, searchParams }:
   { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { slug } = await params; const m = msg(await searchParams);
-  const { supabase, org, roles } = await getOrgContext(slug);
+  const { supabase, org, roles, user } = await getOrgContext(slug);
   const active = canWrite((await getSubscription(supabase, org.id)).state);
   const ledger = can.viewLedger(roles), rec = can.recordFinance(roles) && active;
   const month = todayMY().slice(0, 7);
   const empty = Promise.resolve({ data: [] as never[] });
-  const [{ data: openC }, { data: monthC }, { data: recentC }, bal, { data: openR }, { data: monthR }, { data: recentR }] = await Promise.all([
+  const [{ data: openC }, { data: monthC }, { data: recentC }, bal, { data: openR }, { data: monthR }, { data: recentR }, { data: pend }, { data: paidM }] = await Promise.all([
     supabase.from("collections").select("id, collection_no, collection_date, total, status").eq("organization_id", org.id).eq("status", "direkod").order("collection_date"),
     supabase.from("collections").select("total").eq("organization_id", org.id).neq("status", "dibatalkan").gte("collection_date", `${month}-01`),
     supabase.from("collections").select("id, collection_no, collection_date, kind, total, status, created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(6),
@@ -21,7 +21,14 @@ export default async function Kewangan({ params, searchParams }:
     ledger ? supabase.from("receipts").select("id, receipt_no, receipt_date, amount, status").eq("organization_id", org.id).eq("status", "sah").order("receipt_date") : empty,
     ledger ? supabase.from("receipts").select("amount").eq("organization_id", org.id).neq("status", "dibatalkan").gte("receipt_date", `${month}-01`) : empty,
     ledger ? supabase.from("receipts").select("id, receipt_no, receipt_date, category, received_from, amount, status, created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(6) : empty,
+    ledger ? supabase.from("payment_vouchers").select("id, voucher_no, payee, amount, status, prepared_by").eq("organization_id", org.id).in("status", ["menunggu", "diluluskan"]).order("voucher_date") : empty,
+    ledger ? supabase.from("payment_vouchers").select("amount").eq("organization_id", org.id).eq("status", "dibayar").gte("paid_on", `${month}-01`) : empty,
   ]);
+  const pending = (pend ?? []) as { id: string; voucher_no: string; payee: string; amount: number; status: string; prepared_by: string }[];
+  const waiting = pending.filter((p) => p.status === "menunggu");
+  const toApprove = roles.includes("chairman") ? waiting.filter((p) => p.prepared_by !== user.id) : [];
+  const toPay = pending.filter((p) => p.status === "diluluskan");
+  const paidMonth = ((paidM ?? []) as { amount: number }[]).reduce((a, r) => a + Number(r.amount), 0);
   type Open = { id: string; no: string; date: string; total: number; href: string };
   const open: Open[] = [
     ...(openC ?? []).map((c) => ({ id: c.id, no: c.collection_no, date: c.collection_date, total: Number(c.total), href: `kutipan/${c.id}` })),
@@ -44,17 +51,26 @@ export default async function Kewangan({ params, searchParams }:
   const cards: [string, string, string?][] = [
     ["Terimaan bulan ini", rm2(monthTotal), `${monthRows.length} rekod`],
     ["Tunai belum dibankkan", rm2(unbanked), `${open.length} rekod`],
-    ...(ledger ? [["Tunai di tangan", rm2(cash)] as [string, string], ["Baki bank", rm2(bankTotal), `${banks.length} akaun`] as [string, string, string]] : []),
+    ...(ledger ? [["Bayaran bulan ini", rm2(paidMonth)] as [string, string], ["Tunai di tangan", rm2(cash)] as [string, string], ["Baki bank", rm2(bankTotal), `${banks.length} akaun`] as [string, string, string]] : []),
   ];
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div><h1 className="page">Kewangan</h1><p className="sub" style={{ marginBottom: 0 }}>Ringkasan wang masuk dan baki {org.name}.</p></div>
-        {rec && <div className="flex flex-wrap gap-2"><Link className="btn btn-pri" href={`/o/${slug}/kewangan/kutipan/baru`}>+ Rekod kutipan</Link><Link className="btn" href={`/o/${slug}/kewangan/resit/baru`}>+ Keluarkan resit</Link></div>}
+        {rec && <div className="flex flex-wrap gap-2"><Link className="btn btn-pri" href={`/o/${slug}/kewangan/kutipan/baru`}>+ Rekod kutipan</Link><Link className="btn" href={`/o/${slug}/kewangan/resit/baru`}>+ Keluarkan resit</Link><Link className="btn" href={`/o/${slug}/kewangan/baucar/baru`}>+ Sediakan baucar</Link></div>}
       </div>
       <Flash {...m} />
       {!active && <div className="alert alert-err mt-4" role="status">Langganan masjid ini telah tamat. Rekod boleh dilihat dan dicetak, tetapi rekod kewangan baharu hanya boleh dibuat selepas langganan disambung.{can.manageBilling(roles) && <> <Link href={`/o/${slug}/langganan`} style={{ fontWeight: 700, color: "inherit" }}>Sambung langganan →</Link></>}</div>}
 
+      {toApprove.length > 0 && active && (
+        <div className="alert mt-4" role="status" style={{ background: "var(--ambbg)", color: "var(--amb)" }}>
+          <b>{toApprove.length} baucar menunggu kelulusan.</b>
+          <ul className="mt-2">{toApprove.map((p) => <li key={p.id}><Link href={`/o/${slug}/kewangan/baucar/${p.id}`} style={{ fontWeight: 700, color: "inherit" }}>{p.voucher_no}</Link> · {p.payee} · {rm2(p.amount)}</li>)}</ul>
+        </div>
+      )}
+      {rec && toPay.length > 0 && (
+        <div className="alert alert-ok mt-4" role="status"><b>{toPay.length} baucar telah diluluskan dan menunggu bayaran.</b> <Link href={`/o/${slug}/kewangan/baucar?tab=diluluskan`} style={{ fontWeight: 700, color: "inherit" }}>Lihat →</Link></div>
+      )}
       {overdue.length > 0 && (
         <div className="alert alert-err mt-4" role="alert">
           <b>{overdue.length} terimaan tunai melebihi RM1,000 lewat dibankkan.</b> Garis panduan: bank-kan pada hari yang sama atau hari bekerja berikutnya.
@@ -87,7 +103,8 @@ export default async function Kewangan({ params, searchParams }:
           <ul className="grid gap-2 text-sm">
             <li><span className="badge">Sedia</span> <Link href={`/o/${slug}/kewangan/kutipan`} style={{ color: "var(--pri)", fontWeight: 700 }}>Kutipan (BR-KMS 003)</Link></li>
             <li><span className="badge">Sedia</span> {ledger ? <Link href={`/o/${slug}/kewangan/resit`} style={{ color: "var(--pri)", fontWeight: 700 }}>Resit rasmi (BR-KMS 005)</Link> : "Resit rasmi (BR-KMS 005)"}</li>
-            {["Baucar bayaran (BR-KMS 007)", "Buku Tunai (BR-KMS 002)", "Penyata bank dengan AI", "Import rekod lama dan baki awal", "Laporan BR-KMS 018, 019, 020"].map((x) => <li key={x}><span className="badge badge-n">Akan datang</span> {x}</li>)}
+            <li><span className="badge">Sedia</span> {ledger ? <Link href={`/o/${slug}/kewangan/baucar`} style={{ color: "var(--pri)", fontWeight: 700 }}>Baucar bayaran dan kelulusan (BR-KMS 007)</Link> : "Baucar bayaran (BR-KMS 007)"}</li>
+            {["Buku Tunai (BR-KMS 002)", "Penyata bank dengan AI", "Import rekod lama dan baki awal", "Laporan BR-KMS 018, 019, 020"].map((x) => <li key={x}><span className="badge badge-n">Akan datang</span> {x}</li>)}
           </ul>
           {ledger && banks.length > 0 && (<>
             <h3 className="font-bold mt-4 mb-2 text-sm">Baki mengikut akaun</h3>

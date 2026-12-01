@@ -250,6 +250,51 @@ select pg_temp.ok((select count(*) from public.receipts)=0, 'Masjid B tidak namp
 select pg_temp.fails($$select public.cancel_receipt('$$||:'rs1'||$$', 'Cubaan pencerobohan')$$, 'Masjid B tidak boleh membatalkan resit Masjid A');
 reset role;
 
+-- BAUCAR BAYARAN (BR-KMS 007)
+set role authenticated;
+select pg_temp.login('00000000-0000-0000-0000-00000000000b','salleh@a.my');
+select pg_temp.fails($$select public.create_voucher('$$||:'org_a'||$$', current_date, 'TNB', null, 'utiliti', 'Bil elektrik', 800, null, 'pindahan', '$$||:'bank_a'||$$', null, null)$$, 'Nazir tidak menyediakan baucar (Bendahari sahaja)');
+select pg_temp.login('00000000-0000-0000-0000-00000000000a','ahmad@a.my');
+select pg_temp.fails($$select public.create_voucher('$$||:'org_a'||$$', current_date, 'TNB', null, 'jumaat', 'Bil', 800, null, 'pindahan', '$$||:'bank_a'||$$', null, null)$$, 'Kategori hasil tidak boleh digunakan pada baucar');
+select pg_temp.fails($$select public.create_voucher('$$||:'org_a'||$$', current_date, 'Kontraktor X', null, 'selenggara', 'Bumbung', 60000, null, 'cek', '$$||:'bank_a'||$$', null, null)$$, 'Melebihi RM50,000 perlu rujukan minit mesyuarat');
+select pg_temp.fails($$select public.create_voucher('$$||:'org_a'||$$', current_date, 'Kontraktor Y', null, 'selenggara', 'Bina dewan', 600000, null, 'cek', '$$||:'bank_a'||$$', 'MJK 3/2026', null)$$, 'Melebihi RM500,000 perlu rujukan JATUMS');
+select public.create_voucher(:'org_a', current_date, 'Tenaga Nasional Berhad', null, 'utiliti', 'Bil elektrik November', 800, 'TNB-11-2026', 'pindahan', :'bank_a', null, null) as pv1 \gset
+select pg_temp.ok((select tier from public.payment_vouchers where id=:'pv1')=1 and (select voucher_no from public.payment_vouchers where id=:'pv1') like 'PV-%-0001', 'Baucar tahap 1 dengan nombor berturutan');
+select pg_temp.fails($$select public.approve_voucher('$$||:'pv1'||$$', null)$$, 'Penyedia tidak boleh meluluskan baucar sendiri');
+select pg_temp.fails($$select public.pay_voucher('$$||:'pv1'||$$', current_date, 'IBG1')$$, 'Baucar belum lulus tidak boleh dibayar');
+select pg_temp.login('00000000-0000-0000-0000-00000000000d','ajk@a.my');
+select pg_temp.fails($$select public.approve_voucher('$$||:'pv1'||$$', null)$$, 'AJK tidak boleh meluluskan baucar');
+select pg_temp.ok((select count(*) from public.payment_vouchers)=0, 'AJK tidak nampak baucar');
+select pg_temp.login('00000000-0000-0000-0000-00000000000c','zainal@b.my');
+select pg_temp.fails($$select public.approve_voucher('$$||:'pv1'||$$', null)$$, 'Masjid B tidak boleh meluluskan baucar Masjid A');
+select pg_temp.login('00000000-0000-0000-0000-00000000000b','salleh@a.my');
+select pg_temp.ok(public.approve_voucher(:'pv1', 'Disemak')='diluluskan', 'Pegawai Pengawal meluluskan baucar tahap 1');
+select pg_temp.fails($$select public.approve_voucher('$$||:'pv1'||$$', null)$$, 'Tidak boleh lulus dua kali');
+select pg_temp.login('00000000-0000-0000-0000-00000000000a','ahmad@a.my');
+select pg_temp.fails($$select public.pay_voucher('$$||:'pv1'||$$', current_date - 5, 'IBG1')$$, 'Tarikh bayaran sebelum tarikh baucar ditolak');
+select public.pay_voucher(:'pv1', current_date, 'IBG 445566');
+select pg_temp.ok((select status from public.payment_vouchers where id=:'pv1')='dibayar', 'Baucar dibayar');
+select pg_temp.ok((select balance from public.account_balances(:'org_a') where key='utiliti')=800, 'Belanja utiliti direkod');
+select pg_temp.ok((select balance from public.account_balances(:'org_a') a join public.accounts x on x.id=a.account_id where x.bank_account_id=:'bank_a')=250.50-800, 'Baki bank berkurang');
+select public.create_voucher(:'org_a', current_date, 'Kedai Besi Sdn Bhd', null, 'selenggara', 'Baiki pagar', 12000, 'INV-9', 'cek', :'bank_a', null, null) as pv2 \gset
+select public.create_voucher(:'org_a', current_date, 'Kontraktor Z', null, 'selenggara', 'Naik taraf tandas', 80000, null, 'cek', :'bank_a', 'Minit MJK 4/2026 perkara 3', null) as pv3 \gset
+select pg_temp.ok((select tier from public.payment_vouchers where id=:'pv2')=2 and (select tier from public.payment_vouchers where id=:'pv3')=3, 'Tahap had kuasa dikira di pelayan');
+select pg_temp.login('00000000-0000-0000-0000-00000000000b','salleh@a.my');
+select pg_temp.ok(public.approve_voucher(:'pv2', null)='diluluskan', 'Tahap 2: Pegawai Pengawal + Bendahari (penyedia) lengkap');
+select public.reject_voucher(:'pv3', 'Tunggu sebut harga ketiga');
+select pg_temp.ok((select status from public.payment_vouchers where id=:'pv3')='ditolak', 'Baucar boleh ditolak dengan sebab');
+select pg_temp.login('00000000-0000-0000-0000-00000000000a','ahmad@a.my');
+select pg_temp.fails($$select public.pay_voucher('$$||:'pv3'||$$', current_date, 'C1')$$, 'Baucar ditolak tidak boleh dibayar');
+select pg_temp.fails($$select public.pay_voucher('$$||:'pv2'||$$', current_date, null)$$, 'Bayaran cek perlu nombor cek');
+select public.pay_voucher(:'pv2', current_date, '000123');
+select public.cancel_voucher(:'pv2', 'Cek tidak ditunaikan, dibatalkan');
+select pg_temp.ok((select balance from public.account_balances(:'org_a') where key='selenggara')=0, 'Pembatalan baucar membalikkan belanja');
+select pg_temp.ok((select sum(debit)=sum(credit) from public.journal_lines where organization_id=:'org_a'), 'Lejar kekal seimbang selepas baucar');
+select pg_temp.fails($$update public.payment_vouchers set amount = 1 where id = '$$||:'pv1'||$$'$$, 'Baucar tidak boleh diubah terus');
+select pg_temp.fails($$delete from public.voucher_approvals$$, 'Rekod kelulusan tidak boleh dipadam');
+reset role;
+select pg_temp.fails($$update public.voucher_approvals set capacity = 'bendahari'$$, 'Rekod kelulusan tidak boleh diubah walaupun oleh pentadbir pangkalan data');
+
 -- Keputusan
 \o
 select n, case when ok then 'LULUS' else 'GAGAL' end as keputusan, name from _r order by n;

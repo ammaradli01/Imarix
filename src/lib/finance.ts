@@ -63,3 +63,46 @@ export const METHODS = [
   { key: "cek", label: "Cek" }, { key: "fpx", label: "FPX" }, { key: "kad", label: "Kad debit / kredit" },
 ] as const;
 export const METHOD_LABEL: Record<string, string> = Object.fromEntries(METHODS.map((k) => [k.key, k.label]));
+
+/** Kategori perbelanjaan pada baucar (sama dengan app.voucher_categories). */
+export const VOUCHER_CATEGORIES = [
+  { key: "utiliti", label: "Utiliti (elektrik, air, telefon, internet)" },
+  { key: "pejabat", label: "Pengurusan pejabat dan perkhidmatan" },
+  { key: "emolumen", label: "Elaun dan emolumen (imam, bilal, siak, penceramah)" },
+  { key: "keraian", label: "Kebajikan dan keraian" },
+  { key: "selenggara", label: "Pembangunan dan penyelenggaraan" },
+  { key: "dakwah", label: "Dakwah dan pengimarahan" },
+  { key: "sosial", label: "Khidmat sosial dan kemasyarakatan" },
+  { key: "aset", label: "Pembelian aset (≥ RM2,000 setiap unit)" },
+  { key: "ekonomi", label: "Penjanaan ekonomi" },
+  { key: "khas_belanja", label: "Perbelanjaan khas (dana amanah)" },
+  { key: "deposit", label: "Pemulangan deposit" },
+  { key: "pelbagai", label: "Pelbagai" },
+] as const;
+export const VCAT_LABEL: Record<string, string> = Object.fromEntries(VOUCHER_CATEGORIES.map((k) => [k.key, k.label]));
+export const VMETHODS = [{ key: "pindahan", label: "Pindahan bank (EFT)" }, { key: "cek", label: "Cek berpalang" }, { key: "online", label: "Bayaran dalam talian (JomPAY / FPX)" }] as const;
+export const VMETHOD_LABEL: Record<string, string> = Object.fromEntries(VMETHODS.map((k) => [k.key, k.label]));
+
+/** Had kuasa melulus (8.1.1). Mesti sama dengan app.voucher_tier. */
+export function voucherTier(amount: number) {
+  return amount <= 5000 ? 1 : amount <= 50000 ? 2 : amount <= 500000 ? 3 : 4;
+}
+export const TIER_TEXT: Record<number, string> = {
+  1: "Sehingga RM5,000: lulus Pegawai Pengawal (Nazir/Pengerusi)",
+  2: "RM5,000.01 – RM50,000: lulus Pegawai Pengawal dan Bendahari",
+  3: "RM50,000.01 – RM500,000: kelulusan Mesyuarat Jawatankuasa (rujukan minit) dan Pegawai Pengawal",
+  4: "Melebihi RM500,000: kelulusan JATUMS (rujukan) dan Pegawai Pengawal",
+};
+/** Kaedah perolehan (15) — panduan untuk pembelian barang/perkhidmatan. */
+export function procurementHint(amount: number) {
+  return amount <= 3000 ? "Lantikan Terus (sehingga RM3,000)"
+    : amount <= 50000 ? "Pembelian Terus (RM3,000 – RM50,000): kajian pasaran dan kelulusan JK Kecil"
+    : amount <= 500000 ? "Sebut Harga (≥3 pembekal, iklan 7 hari)"
+    : "Tender (≥5 pembekal, iklan 14 hari)";
+}
+
+export const VSTATUS: Record<string, [string, string]> = {
+  menunggu: ["Menunggu kelulusan", "badge badge-m"], diluluskan: ["Lulus, belum dibayar", "badge"], dibayar: ["Dibayar", "badge"],
+  ditolak: ["Ditolak", "badge badge-n"], dibatalkan: ["Dibatalkan", "badge badge-n"],
+};
+
