@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/org";
 
 const back = (slug: string, k: "ok" | "err", m: string, hash = "") => redirect(`/o/${slug}/profil?${k}=${encodeURIComponent(m)}${hash}`);
-const opt = (max: number) => z.string().trim().max(max).transform((v) => (v === "" ? null : v));
+const opt = (max: number) => z.string().trim().max(max).optional().transform((v) => (v ? v : null));
 
 const OrgSchema = z.object({
   name: z.string().trim().min(3, "Nama terlalu pendek").max(150),
@@ -32,9 +32,9 @@ export async function updateOrg(slug: string, orgId: string, fd: FormData) {
 }
 
 const BankSchema = z.object({
-  bank_name: z.string().trim().min(2).max(80),
-  account_name: z.string().trim().min(3).max(150),
-  account_no: z.string().trim().regex(/^[0-9 -]{6,30}$/, "Nombor akaun hanya nombor, ruang atau sengkang"),
+  bank_name: z.string("Masukkan nama bank").trim().min(2, "Masukkan nama bank").max(80),
+  account_name: z.string("Masukkan nama akaun").trim().min(3, "Nama akaun terlalu pendek").max(150),
+  account_no: z.string("Masukkan nombor akaun").trim().regex(/^[0-9 -]{6,30}$/, "Nombor akaun hanya nombor, ruang atau sengkang"),
   mais_approval_ref: opt(80),
 });
 
